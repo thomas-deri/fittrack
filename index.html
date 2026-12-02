@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FitTrack</title>
+<meta name="description" content="Personal fitness, calorie and body-measurement tracker. Works offline; data stays on this device.">
+<meta name="theme-color" content="#1b64be">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>FitTrack</h1>
+  <span id="todayLabel" class="muted"></span>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="view-home" class="view active" aria-label="Dashboard">
+    <div id="profileHint" class="notice" hidden>
+      Set your height, sex and birth date in <a href="#" data-goto="settings">Settings</a> to enable BMI, waist-to-height ratio, BMR and TDEE.
+    </div>
+    <div class="quick">
+      <button data-quick="body"><b>＋</b>Weight / waist</button>
+      <button data-quick="meal"><b>＋</b>Meal</button>
+      <button data-quick="activity"><b>＋</b>Activity</button>
+    </div>
+    <h2 class="sec">Body</h2>
+    <div class="tiles" id="bodyTiles"></div>
+    <h2 class="sec">Energy balance, <span id="homeDate"></span></h2>
+    <div class="tiles" id="energyTiles"></div>
+    <h2 class="sec">Last 7 days</h2>
+    <div class="tiles" id="weekTiles"></div>
+    <div class="card">
+      <div class="chart-title">Weight, last 30 days</div>
+      <div class="chart" id="homeWeightChart"></div>
+    </div>
+  </section>
+
+  <!-- LOG -->
+  <section id="view-log" class="view" aria-label="Log an entry">
+    <div class="seg" role="tablist">
+      <button class="seg-btn active" data-form="body" role="tab">Body</button>
+      <button class="seg-btn" data-form="meal" role="tab">Meal</button>
+      <button class="seg-btn" data-form="activity" role="tab">Activity</button>
+    </div>
+
+    <form id="form-body" class="card form active" autocomplete="off">
+      <label>Date <input type="date" name="date" required></label>
+      <div class="row-wt">
+        <label>Weight (kg)
+          <span class="stepper"><button type="button" data-step="-0.1" aria-label="minus 0.1 kg">−</button><input type="number" name="weight_kg" step="0.1" min="20" max="400" inputmode="decimal"><button type="button" data-step="0.1" aria-label="plus 0.1 kg">+</button></span>
+        </label>
+        <label>Waist (cm) <input type="number" name="waist_cm" step="0.1" min="30" max="250" inputmode="decimal"></label>
+      </div>
+      <div class="row3">
+        <label>Neck (cm) <input type="number" name="neck_cm" step="0.1" min="20" max="70" inputmode="decimal"></label>
+        <label>Hip (cm) <input type="number" name="hip_cm" step="0.1" min="50" max="250" inputmode="decimal"></label>
+        <label>Body fat % <input type="number" name="bodyfat_pct" step="0.1" min="2" max="70" inputmode="decimal"></label>
+      </div>
+      <p class="hint">Neck, hip and body fat % are optional. With neck + waist (+ hip for women) and your height, body fat is estimated by the US Navy method if you leave body fat % blank. Measure waist at the navel for the Navy method, neck just below the larynx, hip at the widest point.</p>
+      <label>Note <input type="text" name="note" maxlength="200"></label>
+      <p class="hint">One body record per date. Saving again on the same date overwrites it. Weigh at the same time of day (e.g. after waking, before eating) for a consistent trend.</p>
+      <button class="primary" type="submit">Save body record</button>
+    </form>
+
+    <form id="form-meal" class="card form" autocomplete="off">
+      <div class="row2">
+        <label>Date <input type="date" name="date" required></label>
+        <label>Meal
+          <select name="category">
+            <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option>
+          </select>
+        </label>
+      </div>
+      <div class="chiprow" id="recentFoods"></div>
+      <label>Food / description <input type="text" name="label" list="foodList" maxlength="120" required placeholder="e.g. Nasi goreng + egg"></label>
+      <datalist id="foodList"></datalist>
+      <label>Energy (kcal) <input type="number" name="kcal" step="1" min="0" max="10000" inputmode="numeric" required></label>
+      <div class="row3">
+        <label>Protein g <input type="number" name="protein_g" step="0.1" min="0" inputmode="decimal"></label>
+        <label>Carbs g <input type="number" name="carbs_g" step="0.1" min="0" inputmode="decimal"></label>
+        <label>Fat g <input type="number" name="fat_g" step="0.1" min="0" inputmode="decimal"></label>
+      </div>
+      <p class="hint">Typing a food you logged before fills in its last kcal and macros.</p>
+      <button class="primary" type="submit">Add meal</button>
+    </form>
+
+    <form id="form-activity" class="card form" autocomplete="off">
+      <label>Date <input type="date" name="date" required></label>
+      <div class="chiprow" id="recentActs"></div>
+      <label>Preset (Compendium of Physical Activities)
+        <select id="actPreset"><option value="">– choose to fill name and MET –</option></select>
+      </label>
+      <label>Activity <input type="text" name="label" maxlength="80" required placeholder="e.g. Walking, brisk"></label>
+      <div class="row3">
+        <label>MET <input type="number" name="met" step="0.1" min="1" max="25" inputmode="decimal"></label>
+        <label>Minutes <input type="number" name="duration_min" step="1" min="0" max="1440" inputmode="numeric"></label>
+        <label>Net kcal <input type="number" name="kcal" step="1" min="0" max="10000" inputmode="numeric" required></label>
+      </div>
+      <button type="button" class="ghost" id="estimateBtn">Calculate net kcal from MET</button>
+      <p class="hint" id="metHint">Net kcal = (MET − 1) × body mass (kg) × hours. The resting 1 MET is subtracted because it is already inside BMR × activity factor. If you use a watch value, enter only the "active" calories, not total.</p>
+      <button class="primary" type="submit">Add activity</button>
+    </form>
+
+    <h2 class="sec">Entries on <span id="logDateLabel"></span></h2>
+    <div id="dayEntries" class="list"></div>
+  </section>
+
+  <!-- CHARTS -->
+  <section id="view-charts" class="view" aria-label="Charts">
+    <div class="chips" id="rangeChips">
+      <button data-days="30" class="chip active">30 d</button>
+      <button data-days="90" class="chip">90 d</button>
+      <button data-days="365" class="chip">1 y</button>
+      <button data-days="0" class="chip">All</button>
+    </div>
+    <div class="card"><div class="chart-title">Body mass (kg)</div><div class="chart" id="chWeight"></div></div>
+    <div class="card"><div class="chart-title">Waist circumference (cm)</div><div class="chart" id="chWaist"></div></div>
+    <div class="card"><div class="chart-title">Body fat (%)</div><div class="chart" id="chBF"></div></div>
+    <div class="card"><div class="chart-title">Energy in vs out (kcal/day)</div><div class="chart" id="chEnergy"></div>
+      <p class="hint">Out = BMR × activity factor + logged exercise. Days without any meal logged are left blank.</p></div>
+    <div class="card"><div class="chart-title">Net energy balance (kcal/day)</div><div class="chart" id="chNet"></div>
+      <p class="hint" id="netSummary"></p></div>
+    <div class="card"><div class="chart-title">Exercise (kcal/day)</div><div class="chart" id="chAct"></div></div>
+    <div class="card"><div class="chart-title">BMI</div><div class="chart" id="chBmi"></div></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" aria-label="History">
+    <div id="historyList" class="list"></div>
+    <button class="ghost wide" id="moreHistory" hidden>Show older days</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view" aria-label="Settings">
+    <form id="form-profile" class="card form active" autocomplete="off">
+      <h2 class="sec flush">Profile</h2>
+      <div class="row2">
+        <label>Sex (for BMR)
+          <select name="sex"><option value="">–</option><option value="male">Male</option><option value="female">Female</option></select>
+        </label>
+        <label>Birth date <input type="date" name="birthdate"></label>
+      </div>
+      <div class="row2">
+        <label>Height (cm) <input type="number" name="height_cm" step="0.1" min="100" max="250" inputmode="decimal"></label>
+        <label>Target weight (kg) <input type="number" name="target_kg" step="0.1" min="20" max="400" inputmode="decimal"></label>
+      </div>
+      <label>Physical activity level, PAL (excluding logged exercise)
+        <select name="pal">
+          <option value="1.2">1.20 – Sedentary, desk work (use if you log exercise)</option>
+          <option value="1.4">1.40 – Light: on your feet part of the day</option>
+          <option value="1.55">1.55 – Moderate: field/plant work, walking a lot</option>
+          <option value="1.75">1.75 – Heavy manual work</option>
+        </select>
+      </label>
+      <div class="row2">
+        <label>BMR equation
+          <select name="bmr_eq">
+            <option value="mifflin">Mifflin-St Jeor</option>
+            <option value="katch">Katch-McArdle (needs body fat)</option>
+          </select>
+        </label>
+        <label>BMI cut-offs
+          <select name="bmi_std">
+            <option value="asia2004">Asian, WHO 2004 (23 / 27.5)</option>
+            <option value="ap2000">Asia-Pacific 2000 (23 / 25)</option>
+            <option value="who">WHO international (25 / 30)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row2">
+        <label>Goal rate (kg/week) <input type="number" name="goal_rate" step="0.05" min="-1.5" max="1" inputmode="decimal" placeholder="-0.5"></label>
+        <label>Protein target (g/kg) <input type="number" name="protein_gkg" step="0.1" min="0.8" max="3" inputmode="decimal" placeholder="1.6"></label>
+      </div>
+      <p class="hint">Keep PAL at 1.20 if you log workouts, otherwise exercise is counted twice. Goal rate: negative to lose. 0.25 to 0.75 kg/week (about 0.5 to 1 % of body mass) is the usual evidence-based range. Protein 1.2 to 1.6 g/kg is typical in an energy deficit for adults who train; 0.8 g/kg is only the RDA minimum.</p>
+      <button class="primary" type="submit">Save profile</button>
+    </form>
+
+    <div class="card">
+      <h2 class="sec flush">Backup</h2>
+      <p class="hint">All data is stored only on this phone (in the browser's IndexedDB). Export a CSV regularly and keep it in Google Drive or e-mail it to yourself.</p>
+      <div class="btnrow">
+        <button class="primary" id="exportBtn">Export CSV</button>
+        <label class="button ghost">Import CSV<input type="file" id="importFile" accept=".csv,text/csv" hidden></label>
+      </div>
+      <p class="hint" id="lastBackup"></p>
+      <p class="hint" id="storageStatus"></p>
+    </div>
+
+    <div class="card">
+      <h2 class="sec flush">Danger zone</h2>
+      <button class="danger" id="wipeBtn">Delete all data on this device</button>
+    </div>
+
+    <div class="card">
+      <h2 class="sec flush">Methods and references</h2>
+      <div id="methods"></div>
+      <p class="hint" id="versionLabel"></p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Main">
+  <button data-view="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Home</button>
+  <button data-view="log"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Log</button>
+  <button data-view="charts"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z"/></svg>Charts</button>
+  <button data-view="history"><svg viewBox="0 0 24 24"><path d="M5 5h14v2H5zm0 6h14v2H5zm0 6h14v2H5z"/></svg>History</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.5 5-.1-3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.6-1.5L15 1.5h-4l-.4 2.4A8 8 0 0 0 8 5.4l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a8 8 0 0 0 2.6-1.5l2.4.9 2-3.4z"/></svg>Settings</button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
